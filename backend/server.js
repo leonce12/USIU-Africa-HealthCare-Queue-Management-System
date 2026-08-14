@@ -1,4 +1,9 @@
 const express = require("express");
+const cors = require("cors");
+const { getState } = require("./src/db");
+
+const app = express();
+
 app.use(cors({
   origin: [
     "https://usiu-africa-health-care-queue-manag.vercel.app",
@@ -6,10 +11,7 @@ app.use(cors({
   ],
   credentials: true
 }));
-const { getState } = require("./src/db");
 
-const app = express();
-app.use(cors());
 app.use(express.json());
 getState(); // warm the db file on boot
 
