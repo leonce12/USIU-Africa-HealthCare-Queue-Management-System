@@ -1,5 +1,11 @@
 const express = require("express");
-const cors = require("cors");
+app.use(cors({
+  origin: [
+    "https://usiu-africa-health-care-queue-manag.vercel.app",
+    "http://localhost:5173"
+  ],
+  credentials: true
+}));
 const { getState } = require("./src/db");
 
 const app = express();
