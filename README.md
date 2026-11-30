@@ -1,73 +1,113 @@
-# USIU-Africa Health Centre — Queue Desk
+# USIU-Africa Health Centre Queue Desk
 
-A web-based queue management system built for the USIU-Africa Health Centre, replacing
-the manual, in-person queueing process with digital tickets, live wait-time tracking,
-and a real-time dashboard for clinic staff.
+A web-based queue management system for the USIU-Africa Health Centre. It replaces the physical, in-person queue with digital tickets, live position tracking for students and a single dashboard for clinic staff.
 
-Built as a mid-term project for APT 3065-UA, Summer 2026, USIU-Africa.
+`React` `Vite` `Node.js` `Express` `JavaScript`
 
-## The problem
+**Live frontend:** https://usiu-africa-health-care-queue-manag.vercel.app
 
-Students visiting the Health Centre currently wait in a physical line with no visibility
-into their position or expected wait time, which leads to overcrowding during peak hours
-and adds administrative load for clinic staff who have to track and call patients
-manually. This project addresses that gap: students join a queue remotely and watch
-their position update live, while staff manage the flow of patients across departments
-from a single dashboard.
+Built by Shyaka Leonce and Emmanuel Rukundo as a mid-term project for APT 3065-UA (Summer 2026, USIU-Africa), under Lecturer Patrick Wamuyu.
 
-## How it works
+---
 
-A student signs in with their university email, selects the department they need, and
-receives a digital ticket showing their position in line and an estimated wait time.
-They can track this from anywhere without standing at the reception desk. On the other
-side, clinic staff see every department's queue update live, call the next student
-forward, and assign them to one of that department's available consultation rooms.
-Both views refresh automatically every few seconds, so nobody needs to manually reload
-the page to see what's changed.
+## Problem
 
-Access is restricted at the server level to university email addresses ending in
-`@usiu.ac.ke`, and passwords are salted and hashed rather than stored as plain text.
-Each department has its own fixed set of consultation rooms, and the system prevents two
-students from ever being assigned to the same room at the same time.
+Students visiting the Health Centre wait in a physical line with no visibility of their position or expected wait. This causes crowding at peak times and leaves staff tracking and calling patients by hand. The project lets students join a queue remotely and follow their position, while staff manage every department's flow from one screen.
 
-The whole system runs without a database. Data is kept in a simple JSON file on disk,
-which was a deliberate choice for a project built by a small student team on a fixed
-semester timeline: it means anyone can clone the project and have it running in minutes,
-with nothing extra to install or configure.
+## Main features
 
-## Built with
+- **Digital tickets**: a student signs in with a university email, sees how many people are waiting in each department, joins a queue and receives a ticket showing their position. A ticket can be cancelled.
+- **Live updates**: student and staff views poll the API every four seconds, so nobody needs to reload the page.
+- **Staff workflow**: call the next student, assign them to a consultation room, and mark the visit complete.
+- **Room allocation**: each department has a fixed set of rooms, and the server prevents two students from being assigned to the same room at once.
+- **Five departments**: General Medicine (four rooms), Dental, Pharmacy, Laboratory and Physiotherapy (one room each). Departments and rooms are configured in `backend/src/db.js`.
 
-The frontend is a React application built with Vite. The backend is a small Node.js and
-Express API. Styling is handwritten CSS built around a small set of shared design
-tokens, rather than a component library, so the interface stays lightweight.
+## Technology stack
 
-## Departments
+| Layer | Technology |
+|:--|:--|
+| Frontend | React, Vite, handwritten CSS with shared design tokens |
+| Backend | Node.js, Express |
+| Storage | JSON file on disk (`backend/data/db.json`) |
+| Deployment | Vercel (frontend); GitHub Actions workflow for a GitHub Pages build |
 
-The clinic is organized into five departments — General Medicine, Dental, Pharmacy,
-Laboratory, and Physiotherapy. General Medicine has four consultation rooms; the
-remaining departments each have one. Department names and room counts can both be
-changed in `backend/src/db.js`.
+A JSON file was chosen deliberately over a database: for a two-person team on a fixed semester timeline, it means anyone can clone the project and run it with nothing extra to install.
 
-## Project layout
+## Architecture
 
-The backend lives under `backend/src`: `db.js` holds the department list, room
-assignments, and seed data; `security.js` handles the email domain check and password
-hashing; and the `routes` folder splits the API into authentication, student-facing
-queue actions, and staff-facing queue management.
+```
+backend/
+  server.js            Express app, CORS configuration, route mounting
+  src/db.js            Departments, rooms, seed data, JSON persistence
+  src/security.js      University email check, scrypt password hashing
+  src/routes/auth.js   Student registration and sign-in, staff sign-in
+  src/routes/queue.js  Student actions: join, view ticket, cancel
+  src/routes/staff.js  Staff actions: view queues and rooms, call, assign room, complete
+frontend/
+  src/api.js           One wrapper for every backend call
+  src/pages/           Login, StudentDashboard, StaffDashboard
+  src/components/      TicketStub, DepartmentGrid, QueueTable
+```
 
-The frontend lives under `frontend/src`: `api.js` wraps every call to the backend,
-`pages` holds the three main screens (login, student dashboard, staff dashboard), and
-`components` holds the smaller reusable pieces — the ticket display, the department
-picker, and the staff queue table.
+```mermaid
+flowchart LR
+    S[Student browser] -- poll every 4 s --> API
+    T[Staff browser] -- poll every 4 s --> API
+    API[Express API<br/>auth / queue / staff routes] --> DB[(db.json)]
+```
 
-## Scope
+## Installation and setup
 
-This is a working prototype rather than a production system. Authentication is
-simulated through a restricted email domain rather than real university single sign-on,
-there is no integration with medical records, billing, or insurance systems, and there
-is no separate mobile application. Emergency cases continue to be handled directly by
-clinic staff, outside the system entirely, exactly as they are today.
+Requirements: Node.js 18 or later.
 
-## Authors
+```bash
+git clone https://github.com/leonce12/USIU-Africa-HealthCare-Queue-Management-System.git
+cd USIU-Africa-HealthCare-Queue-Management-System
 
-Shyaka Leonce and Emmanuel Rukundo, for APT 3065-UA under Lecturer Patrick Wamuyu.
+# API on http://localhost:4000
+cd backend
+npm install
+npm start
+
+# In a second terminal: frontend on http://localhost:5173
+cd frontend
+npm install
+npm run dev
+```
+
+The Vite dev server proxies `/api` to the backend. To point a deployed frontend at a hosted API, set `VITE_API_URL` at build time.
+
+On first start, the backend creates `backend/data/db.json` with seed data. Seed accounts are defined in `backend/src/db.js`; change their passwords before using the system anywhere other than your own machine.
+
+## Usage
+
+1. Open the frontend and choose **Student** or **Clinic staff**.
+2. Students register or sign in with an `@usiu.ac.ke` address, choose a department and track their ticket.
+3. Staff sign in with a staff ID, call the next student in a department, assign a room and complete the visit.
+
+## Screenshots
+
+![Sign-in screen with emergency contacts](docs/screenshots/login.jpg)
+
+## Security considerations
+
+What the prototype does:
+
+- Restricts student registration and sign-in to `@usiu.ac.ke` addresses, enforced on the server.
+- Stores passwords as salted scrypt hashes and compares them in constant time.
+- Limits CORS to the deployed frontend and the local development origin.
+
+What it does not yet do, and would need before real use:
+
+- **No sessions or tokens.** Sign-in returns the user's details, but later API calls are not authenticated, so the staff and queue endpoints can be called directly by anyone who can reach the API.
+- **Seed credentials in source.** Demo accounts and their passwords are defined in `db.js`.
+- **No rate limiting** on sign-in attempts.
+- **Email ownership is not verified.** Any address ending in `@usiu.ac.ke` can register.
+
+## Limitations and future improvements
+
+- Authentication is simulated through the email domain rather than university single sign-on.
+- JSON file storage does not support several API instances or concurrent writers; a database would be the next step.
+- Tickets show queue position but not an estimated wait time; average service times per department would make an estimate possible.
+- Polling every four seconds is simple and reliable but wasteful at scale; server-sent events or WebSockets would reduce load.
+- There is no integration with medical records, billing or insurance, and no mobile app. Emergency cases continue to be handled directly by clinic staff, outside the system.
